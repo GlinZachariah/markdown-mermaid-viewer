@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown & Mermaid Viewer</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: false, theme: 'default' });
+        window.mermaid = mermaid;
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .input-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .input-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-button {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            font-weight: 500;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+        }
+
+        .input-content {
+            display: none;
+        }
+
+        .input-content.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input[type="file"] {
+            padding: 10px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .output-section {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            min-height: 400px;
+        }
+
+        .output-section:empty::before {
+            content: 'Your rendered markdown will appear here...';
+            color: #999;
+            font-style: italic;
+            display: block;
+            text-align: center;
+            padding: 100px 20px;
+        }
+
+        /* Markdown Styling */
+        .output-section h1,
+        .output-section h2,
+        .output-section h3,
+        .output-section h4,
+        .output-section h5,
+        .output-section h6 {
+            margin-top: 24px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            line-height: 1.25;
+            color: #1a1a1a;
+        }
+
+        .output-section h1 { font-size: 2em; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px; }
+        .output-section h2 { font-size: 1.5em; border-bottom: 1px solid #e0e0e0; padding-bottom: 6px; }
+        .output-section h3 { font-size: 1.25em; }
+        .output-section h4 { font-size: 1em; }
+
+        .output-section p {
+            margin-bottom: 16px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .output-section code {
+            background: #f6f8fa;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .output-section pre {
+            background: #f6f8fa;
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin-bottom: 16px;
+        }
+
+        .output-section pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .output-section ul,
+        .output-section ol {
+            margin-bottom: 16px;
+            padding-left: 32px;
+        }
+
+        .output-section li {
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+
+        .output-section blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #666;
+            font-style: italic;
+        }
+
+        .output-section table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .output-section table th,
+        .output-section table td {
+            border: 1px solid #e0e0e0;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        .output-section table th {
+            background: #f6f8fa;
+            font-weight: 600;
+        }
+
+        .output-section img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+        }
+
+        .output-section a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .output-section a:hover {
+            text-decoration: underline;
+        }
+
+        /* Mermaid diagrams */
+        .mermaid {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            padding: 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Markdown & Mermaid Viewer</h1>
+
+        <div class="input-section">
+            <div class="input-tabs">
+                <button class="tab-button active" data-tab="url">Load from URL</button>
+                <button class="tab-button" data-tab="file">Upload File</button>
+            </div>
+
+            <div class="input-content active" id="url-content">
+                <div class="input-group">
+                    <label for="url-input">Enter Markdown URL:</label>
+                    <input type="text" id="url-input" placeholder="https://raw.githubusercontent.com/example/file.md">
+                </div>
+                <button onclick="loadFromURL()">Load & Render</button>
+            </div>
+
+            <div class="input-content" id="file-content">
+                <div class="input-group">
+                    <label for="file-input">Choose Markdown File:</label>
+                    <input type="file" id="file-input" accept=".md,.markdown,.txt">
+                </div>
+                <button onclick="loadFromFile()">Render File</button>
+            </div>
+        </div>
+
+        <div class="output-section" id="output"></div>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                const tab = button.dataset.tab;
+
+                // Update active tab button
+                document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+
+                // Update active content
+                document.querySelectorAll('.input-content').forEach(content => content.classList.remove('active'));
+                document.getElementById(`${tab}-content`).classList.add('active');
+            });
+        });
+
+        // Load from URL
+        async function loadFromURL() {
+            const url = document.getElementById('url-input').value.trim();
+            const output = document.getElementById('output');
+
+            if (!url) {
+                output.innerHTML = '<div class="error">Please enter a URL</div>';
+                return;
+            }
+
+            output.innerHTML = '<div class="loading">Loading markdown from URL...</div>';
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const markdown = await response.text();
+                await renderMarkdown(markdown);
+            } catch (error) {
+                output.innerHTML = `<div class="error">Error loading URL: ${error.message}</div>`;
+            }
+        }
+
+        // Load from file
+        function loadFromFile() {
+            const fileInput = document.getElementById('file-input');
+            const output = document.getElementById('output');
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                output.innerHTML = '<div class="error">Please select a file</div>';
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            output.innerHTML = '<div class="loading">Reading file...</div>';
+
+            reader.onload = async (e) => {
+                const markdown = e.target.result;
+                await renderMarkdown(markdown);
+            };
+
+            reader.onerror = () => {
+                output.innerHTML = '<div class="error">Error reading file</div>';
+            };
+
+            reader.readAsText(file);
+        }
+
+        // Render markdown with mermaid diagrams
+        async function renderMarkdown(markdown) {
+            const output = document.getElementById('output');
+
+            try {
+                // First, convert markdown to HTML
+                const html = marked.parse(markdown);
+                output.innerHTML = html;
+
+                // Find and render mermaid diagrams
+                const mermaidBlocks = output.querySelectorAll('code.language-mermaid');
+
+                // Process each mermaid diagram individually
+                for (let i = 0; i < mermaidBlocks.length; i++) {
+                    const block = mermaidBlocks[i];
+                    const code = block.textContent;
+                    const pre = block.parentElement;
+
+                    // Create a unique ID for this diagram
+                    const diagramId = `mermaid-diagram-${i}`;
+
+                    // Create a div for mermaid
+                    const mermaidDiv = document.createElement('div');
+                    mermaidDiv.className = 'mermaid';
+                    mermaidDiv.id = diagramId;
+                    mermaidDiv.textContent = code;
+
+                    // Replace the pre/code block with the mermaid div
+                    pre.parentNode.replaceChild(mermaidDiv, pre);
+
+                    // Try to render this diagram individually
+                    try {
+                        await window.mermaid.run({
+                            nodes: [mermaidDiv]
+                        });
+                    } catch (error) {
+                        // If this diagram fails, replace it with an error message
+                        const errorDiv = document.createElement('div');
+                        errorDiv.className = 'error';
+                        errorDiv.innerHTML = `<strong>Mermaid Diagram Error:</strong><br>${error.message}<br><br><pre>${code}</pre>`;
+                        mermaidDiv.parentNode.replaceChild(errorDiv, mermaidDiv);
+                        console.error(`Error rendering diagram ${i}:`, error);
+                    }
+                }
+            } catch (error) {
+                output.innerHTML = `<div class="error">Error rendering markdown: ${error.message}</div>`;
+            }
+        }
+
+        // Allow Enter key to submit in URL input
+        document.getElementById('url-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                loadFromURL();
+            }
+        });
+
+        // Auto-render when file is selected
+        document.getElementById('file-input').addEventListener('change', () => {
+            loadFromFile();
+        });
+    </script>
+</body>
+</html>
